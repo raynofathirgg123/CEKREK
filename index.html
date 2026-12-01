@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="id"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CEKREK</title>
+<style>
+:root{--bg:#f3f6f7;--cd:#fff;--tx:#14262c;--mu:#5d7078;--bd:#dce4e7;--pr:#0b6e6e;--sb:#10303a}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--tx);font:14px/1.5 "Segoe UI",system-ui,-apple-system,Roboto,sans-serif}
+.app{display:flex;min-height:100vh}aside{width:220px;background:var(--sb);color:#e4edf0;padding:16px 10px;display:flex;flex-direction:column;gap:10px;position:sticky;top:0;align-self:flex-start;min-height:100vh}
+.brand{font-weight:700;font-size:20px;padding:4px 8px}.brand small{display:block;font-weight:400;font-size:12px;opacity:.7}
+nav{display:flex;flex-direction:column;gap:2px;flex:1}nav button{all:unset;cursor:pointer;padding:9px 10px;border-radius:7px;color:#cfe0e5}nav button.on{background:var(--pr);color:#fff;font-weight:600}
+.who{font-size:13px;padding:8px}main{flex:1;padding:20px;min-width:0}.top{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:14px}
+h1{font-size:22px;margin:0}.mu{color:var(--mu)}.card{background:var(--cd);border:1px solid var(--bd);border-radius:10px;padding:14px;margin-bottom:14px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:12px;margin-bottom:14px}.st{background:var(--cd);border:1px solid var(--bd);border-left:4px solid var(--pr);border-radius:10px;padding:12px}.st b{font-size:28px;display:block;line-height:1.1}.st.w{border-left-color:#d99a1c}.st.e{border-left-color:#c53a3a}
+.tbl{overflow-x:auto}table{border-collapse:collapse;width:100%;min-width:520px}th,td{text-align:left;padding:7px 10px;border-bottom:1px solid var(--bd)}th{color:var(--mu);font-weight:600}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:8px}input,select{font:inherit;border:1px solid var(--bd);border-radius:7px;padding:7px 9px;min-width:0;background:#fff;color:var(--tx)}
+.btn{font:inherit;cursor:pointer;background:var(--pr);color:#fff;border:1px solid var(--pr);border-radius:7px;padding:7px 12px}.btn.s{background:transparent;color:var(--tx);border-color:var(--bd)}.btn.d{background:transparent;color:#a52222;border-color:#a52222}
+.b{display:inline-block;padding:2px 9px;border-radius:99px;font-size:12px;font-weight:600}.b.o{background:#dff3e6;color:#146c3a}.b.w{background:#fdf0cf;color:#8a5a00}.b.e{background:#fbe1e1;color:#a52222}.b.n{background:#e5e7eb;color:#4b5563}
+.lg{display:grid;place-items:center;min-height:100vh;padding:16px}.lg .card{width:100%;max-width:400px;display:grid;gap:10px}.lg label{display:grid;gap:3px}
+#toast{position:fixed;left:50%;transform:translateX(-50%);bottom:20px;background:#10303a;color:#fff;padding:10px 16px;border-radius:8px;display:none;max-width:90vw;z-index:20}
+body.wait::after{content:"Memproses…";position:fixed;inset:0;background:#ffffffb0;display:grid;place-items:center;font-weight:600;z-index:25}
+.cam{position:fixed;inset:0;background:#000d;display:grid;place-items:center;align-content:center;gap:10px;z-index:30}.cam video{max-width:92vw;max-height:70vh;border-radius:10px}
+@media(max-width:760px){.app{flex-direction:column}aside{width:100%;min-height:0;position:static}nav{flex-direction:row;overflow-x:auto;flex:none}nav button{white-space:nowrap}main{padding:12px}}
+</style></head><body><div id="root"></div><div id="toast" role="status"></div>
+<script>
+const $=s=>document.querySelector(s),esc=t=>String(t==null?'':t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])),m=(a,f)=>a.map(f).join(''),N=v=>String(v==null?'':v).trim().toUpperCase().replace(/\s+/g,' '),ni=v=>String(v==null?'':v).trim().replace(/\.0+$/,''),b=(t,c)=>`<span class="b ${c}">${esc(t)}</span>`;
+const LS=k=>{try{return localStorage.getItem(k)||''}catch(e){return''}},SV=(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}};
+const DEF='https://script.google.com/macros/s/AKfycbwIVSJbAv0QwxWLpk8_zfKUJi9lOE20cS1Pk6rkP_8EPcKp94PYvYXhOU74NfVMvnnLYA/exec';
+const R={guru:'Guru',mm:'Petugas Multimedia',uks:'Petugas UKS',wali:'Wali Kelas',kepala:'Kepala Sekolah',admin:'Admin'};
+const MN={dash:['Dasbor','📊'],absen:['Absensi Kelas','📝'],MULTIMEDIA:['Peminjaman Laptop','💻'],UKS:['Data UKS','🩺'],hasil:['Hasil Sinkronisasi','🔗'],wali:['Verifikasi Wali Kelas','✅'],set:['Pengaturan','⚙️']};
+const ROLE={guru:['dash','absen','hasil'],mm:['dash','MULTIMEDIA'],uks:['dash','UKS'],wali:['dash','wali','hasil'],kepala:['dash','hasil'],admin:['dash','absen','MULTIMEDIA','UKS','hasil','wali','set']};
+let CF={url:LS('d_url')||DEF,key:LS('d_key'),user:LS('d_user'),role:LS('d_role')||'guru'},D=null,page='dash',P={};
+const O=n=>{const t=D.tabel[n],h=t.h.map(N);return t.rows.map(r=>{const o={};h.forEach((k,j)=>o[k]=r[j]);return o})};
+function toast(t){const e=$('#toast');e.textContent=t;e.style.display='block';clearTimeout(toast.t);toast.t=setTimeout(()=>e.style.display='none',5000)}
+async function call(body){document.body.classList.add('wait');let ok=false;
+ try{const r=body?await fetch(CF.url,{method:'POST',body:JSON.stringify({...body,key:CF.key,user:CF.user+' ('+R[CF.role]+')'})}):await fetch(CF.url+'?key='+encodeURIComponent(CF.key));
+  const t=await r.text();let j;try{j=JSON.parse(t)}catch(e){throw new Error('Jawaban bukan JSON. Pastikan Api.gs sudah ditempel dan deployment versi baru sudah dipublikasikan (akses: Anyone).')}
+  if(!j.ok)throw new Error(j.error||'Gagal');D=j;ok=true}catch(e){toast(e.message==='Failed to fetch'?'Tidak bisa terhubung ke Apps Script. Periksa URL, akses deployment (Anyone), dan koneksi internet.':e.message)}
+ document.body.classList.remove('wait');render();return ok}
+async function masuk(){CF={url:$('#lu').value.trim(),key:$('#lk').value.trim(),user:$('#ln').value.trim()||'Pengguna',role:$('#lr').value};['url','key','user','role'].forEach(k=>SV('d_'+k,CF[k]));P={};page='dash';await call()}
+function keluar(){D=null;render()}
+function go(p){page=p;render()}
+function render(){const r=$('#root');
+ if(!D){r.innerHTML=`<div class="lg"><div class="card"><h1>📸 CEKREK</h1><div class="mu">Cek Kehadiran, Device, dan UKS<br><i>“Sekali cek, ketahuan kabarnya!”</i></div><label>Nama Anda<input id="ln" value="${esc(CF.user)}"></label><label>Peran<select id="lr">${m(Object.keys(R),k=>`<option value="${k}" ${k==CF.role?'selected':''}>${R[k]}</option>`)}</select></label><label>URL Apps Script<input id="lu" value="${esc(CF.url)}"></label><label>Kunci API<input id="lk" type="password" value="${esc(CF.key)}"></label><button class="btn" onclick="masuk()">Masuk</button></div></div>`;return}
+ const mn=ROLE[CF.role];if(!mn.includes(page))page=mn[0];
+ r.innerHTML=`<div class="app"><aside><div class="brand">📸 CEKREK<small>Sekali cek, ketahuan kabarnya!</small></div><nav>${m(mn,k=>`<button class="${k==page?'on':''}" onclick="go('${k}')">${MN[k][1]} ${MN[k][0]}</button>`)}</nav><div class="who">${esc(CF.user)}<br><small>${R[CF.role]}</small><br><button class="btn s" style="margin-top:8px;color:#e4edf0" onclick="keluar()">Keluar</button></div></aside><main><div class="top"><h1>${MN[page][1]} ${MN[page][0]}</h1><div>Sesi: <b>${esc(D.sesi||'(belum diisi)')}</b> <button class="btn s" onclick="call()">↻ Muat ulang</button></div></div>${(PG[page]||sumber)(page)}</main></div>`}
+const PG={};
+function chips(){return m(['KELAS','MULTIMEDIA','UKS'],k=>b(k+': '+(D.kontrol[k]?'Selesai':'Belum'),D.kontrol[k]?'o':'w')+' ')}
+PG.dash=()=>{const H=O('HASIL'),c=f=>H.filter(f).length,hl=['admin','uks','wali','kepala'].includes(CF.role);
+ return`<div class="card">Status sumber data: ${chips()}</div><div class="grid"><div class="st"><b>${c(r=>N(r.KEHADIRAN)=='HADIR')}</b>Hadir di kelas</div><div class="st"><b>${c(r=>N(r['AMBIL LAPTOP'])=='YA')}</b>Mengambil laptop</div>${hl?`<div class="st"><b>${c(r=>N(r['DI UKS'])=='YA')}</b>Tercatat di UKS</div>`:''}<div class="st e"><b>${c(r=>N(r.SINKRON)=='TIDAK SINKRON')}</b>Tidak sinkron</div><div class="st w"><b>${c(r=>N(r['KETERANGAN AKHIR']).indexOf('MENUNGGU KEPUTUSAN')==0)}</b>Menunggu wali kelas</div></div>
+ <div class="card tbl"><b>Status pencocokan</b><table><tr><th>Status</th><th>Arti</th><th>Jumlah</th></tr>${m([[1,'Hadir dan mengambil laptop'],[2,'Hadir, tidak mengambil laptop'],[3,'Tidak hadir, mengambil laptop'],[4,'Tidak hadir, tidak mengambil laptop']],x=>`<tr><td>Status ${x[0]}</td><td>${x[1]}</td><td>${c(r=>String(r.STATUS)==String(x[0]))}</td></tr>`)}</table></div>`};
+PG.absen=()=>{const K=O('KELAS'),cur={};K.forEach(r=>cur[ni(r.NIS)]=String(r.KEHADIRAN||'').trim());const val=n=>P[n]!==undefined?P[n]:(cur[n]||''),done=D.kontrol.KELAS,np=Object.keys(P).length,kosong=D.master.filter(s=>!val(s.nis)).length;
+ return`<div class="card"><div class="row">${done?b('Absensi selesai','o')+'<input id="al" placeholder="Alasan perubahan (wajib)">':b('Belum selesai','w')}<button class="btn" onclick="simpanA()" ${np?'':'disabled'}>Simpan ${np} perubahan</button><button class="btn s" onclick="selesai('KELAS',${!done})">${done?'Buka kembali':'Tandai selesai'}</button></div><div class="mu">${kosong} siswa belum ditandai. Siswa yang belum ditandai tidak dianggap tidak hadir.</div><input style="width:100%;margin-top:8px" placeholder="Cari nama atau NIS…" oninput="flt(this)"></div>
+ <div class="card tbl"><table><tr><th>NIS</th><th>Nama</th><th>Kehadiran</th></tr>${m(D.master,s=>{const v=val(s.nis);return`<tr data-q="${esc((s.nis+' '+s.nama).toLowerCase())}"><td>${s.nis}</td><td>${esc(s.nama)}</td><td><button class="btn ${v=='Hadir'?'':'s'}" onclick="setA('${s.nis}','Hadir')">Hadir</button> <button class="btn ${v=='Tidak Hadir'?'d':'s'}" onclick="setA('${s.nis}','Tidak Hadir')">Tidak hadir</button></td></tr>`})}</table></div>`};
+function flt(i){const q=i.value.toLowerCase();document.querySelectorAll('tr[data-q]').forEach(r=>r.style.display=r.dataset.q.includes(q)?'':'none')}
+function setA(n,v){P[n]=v;const y=window.scrollY;render();window.scrollTo(0,y)}
+async function simpanA(){const al=($('#al')||{}).value||'';if(D.kontrol.KELAS&&!al.trim())return toast('Isi alasan perubahan terlebih dahulu.');
+ if(await call({aksi:'absen',items:Object.keys(P).map(n=>({nis:n,nilai:P[n]})),alasan:al})){P={};render();toast('Absensi disimpan.')}}
+async function selesai(s,v){if(s=='KELAS'){if(Object.keys(P).length)return toast('Simpan perubahan terlebih dahulu.');const cur={};O('KELAS').forEach(r=>{if(String(r.KEHADIRAN||'').trim())cur[ni(r.NIS)]=1});const k=D.master.filter(x=>!cur[x.nis]).length;if(v&&k)return toast(k+' siswa belum ditandai.')}
+ if(await call({aksi:'selesai',sumber:s,nilai:v}))toast(s+(v?' ditandai selesai.':' dibuka kembali.'))}
+function fields(n){return D.tabel[n].h.map((x,i)=>[String(x).trim(),i]).filter(([x])=>!/^(NO|NIS|NAMA)$/i.test(x)&&!/^(WAKTU|JAM|TANGGAL)/i.test(x))}
+function sumber(n){const t=D.tabel[n],sel=D.kontrol[n],ix=t.h.map(N).indexOf('NIS');
+ return`<div class="card"><div class="row"><input id="fn" list="dl" placeholder="NIS siswa (ketik atau pindai)"><button class="btn s" onclick="scan('fn')">📷</button></div><datalist id="dl">${m(D.master,s=>`<option value="${s.nis}">${esc(s.nama)}</option>`)}</datalist>${m(fields(n),([x,i])=>`<div class="row"><input id="f${i}" placeholder="${esc(x)}"><button class="btn s" onclick="scan('f${i}')">📷</button></div>`)}<div class="row"><button class="btn" onclick="tambah('${n}')">Catat</button><button class="btn s" onclick="selesai('${n}',${!sel})">${sel?'Buka kembali':'Tandai selesai'}</button>${b(n+': '+(sel?'Selesai':'Belum'),sel?'o':'w')}</div></div>
+ <div class="card tbl"><table><tr>${m(t.h,x=>`<th>${esc(x)}</th>`)}<th></th></tr>${t.rows.length?m(t.rows,r=>`<tr>${m(r,c=>`<td>${esc(c)}</td>`)}<td>${ix>=0?`<button class="btn d" onclick="hapus('${n}','${ni(r[ix])}')">Hapus</button>`:''}</td></tr>`):`<tr><td colspan="${t.h.length+1}" class="mu">Belum ada pencatatan.</td></tr>`}</table></div>`}
+async function tambah(n){const v={NIS:$('#fn').value.trim()};if(!v.NIS)return toast('NIS wajib diisi.');fields(n).forEach(([x,i])=>v[N(x)]=$('#f'+i).value.trim());if(await call({aksi:'tambah',sumber:n,nilai:v}))toast('Tercatat.')}
+async function hapus(n,nis){if(await call({aksi:'hapus',sumber:n,nis}))toast('Catatan dihapus.')}
+PG.hasil=()=>{const t=D.tabel.HASIL,h=t.h.map(N),is=h.indexOf('STATUS'),ik=h.indexOf('SINKRON'),A=D.tabel.ANOMALI;
+ return`<div class="card"><div class="row"><button class="btn" onclick="call({aksi:'sync'})">Jalankan sinkronisasi</button><input placeholder="Cari…" oninput="flt(this)"></div><div class="mu">Hanya siswa yang sinkron yang diberi Status 1 sampai 4. Data sumber: ${chips()}</div></div>
+ <div class="card tbl"><table><tr>${m(t.h,x=>`<th>${esc(x)}</th>`)}</tr>${t.rows.length?m(t.rows,r=>`<tr data-q="${esc(r.join(' ').toLowerCase())}">${m(r,(c,j)=>j==is&&c!==''?`<td>${b('Status '+c,c==1?'o':c==2?'n':'w')}</td>`:j==ik?`<td>${b(c,c=='Sinkron'?'o':c=='Menunggu'?'n':'e')}</td>`:`<td>${esc(c)}</td>`)}</tr>`):'<tr><td class="mu">HASIL masih kosong.</td></tr>'}</table></div>
+ ${A.rows.length?`<div class="card tbl"><b>Anomali data (${A.rows.length})</b><table><tr>${m(A.h,x=>`<th>${esc(x)}</th>`)}</tr>${m(A.rows.slice(0,60),r=>`<tr>${m(r,c=>`<td>${esc(c)}</td>`)}</tr>`)}</table></div>`:''}`};
+PG.wali=()=>{const L=O('HASIL').filter(r=>/^[34]$/.test(String(r.STATUS))&&N(r['DI UKS'])=='TIDAK');
+ return`<div class="card mu">Siswa berstatus 3 atau 4 yang tidak ditemukan di UKS. Sistem tidak menetapkan alfa otomatis; keputusan ada pada wali kelas.</div><div class="card tbl"><table><tr><th>Siswa</th><th>Status</th><th>Keterangan akhir</th><th>Catatan</th><th></th></tr>${L.length?m(L,r=>{const n=ni(r.NIS);return`<tr><td>${esc(r.NAMA)}<br><span class="mu">${n}</span></td><td>${r.STATUS}</td><td><select id="k${n}"><option value="">— pilih —</option>${m(['Sakit','Izin','Alfa'],o=>`<option ${r['KEPUTUSAN WALI']==o?'selected':''}>${o}</option>`)}</select></td><td><input id="t${n}" value="${esc(r['CATATAN WALI']||'')}" placeholder="Catatan verifikasi"></td><td><button class="btn" onclick="waliSet('${n}')">Simpan</button></td></tr>`}):'<tr><td colspan="5" class="mu">Belum ada kasus. Pastikan ketiga sumber sudah selesai dan tersinkron.</td></tr>'}</table></div>`};
+async function waliSet(n){const k=$('#k'+n).value;if(!k)return toast('Pilih keterangan akhir terlebih dahulu.');if(await call({aksi:'wali',nis:n,ket:k,catatan:$('#t'+n).value.trim()}))toast('Keputusan disimpan.')}
+PG.set=()=>`<div class="card"><div class="row"><input id="sn" placeholder="Nama sesi" value="${esc(D.sesi)}"><button class="btn" onclick="setSesi()">Simpan nama sesi</button></div><div class="mu">Untuk mengarsipkan dan memulai sesi baru, gunakan menu CEKREK di spreadsheet.<br>Apps Script: ${esc(CF.url)}</div></div>`;
+async function setSesi(){if(await call({aksi:'sesi',nama:$('#sn').value}))toast('Nama sesi disimpan.')}
+async function scan(id){if(!('BarcodeDetector' in window)||!navigator.mediaDevices)return toast('Kamera tidak didukung di peramban ini. Ketik kodenya atau gunakan pemindai QR eksternal.');
+ try{const st=await navigator.mediaDevices.getUserMedia({video:{facingMode:'environment'}}),d=document.createElement('div');d.className='cam';d.innerHTML='<video playsinline autoplay></video><button class="btn">Tutup</button>';const v=d.querySelector('video');v.srcObject=st;document.body.appendChild(d);const bc=new BarcodeDetector({formats:['qr_code']});
+ const end=()=>{clearInterval(t);st.getTracks().forEach(x=>x.stop());d.remove()},t=setInterval(async()=>{try{const r=await bc.detect(v);if(r.length){$('#'+id).value=r[0].rawValue;end()}}catch(e){}},300);d.querySelector('button').onclick=end}catch(e){toast('Izin kamera ditolak atau tidak tersedia.')}}
+render();
+</script></body></html>
